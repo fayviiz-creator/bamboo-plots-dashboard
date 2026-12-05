@@ -138,11 +138,12 @@
   .tooltip .t-row b{ color:inherit; font-weight:600; }
 
   .list{ max-height:640px; overflow-y:auto; padding:0 8px 10px; }
-  .plot-row{ display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; cursor:default; border:1px solid transparent; }
+  .plot-row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; cursor:default; border:1px solid transparent; }
   .plot-row:hover{ background:var(--surface-2); }
   .plot-row .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
   .plot-row .name{ font-size:13px; font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .plot-row .meta{ font-size:12px; color:var(--muted); flex:none; text-align:right; }
+  .plot-row .cut-detail{ flex:0 0 100%; font-size:11.5px; color:var(--muted); padding-left:19px; }
   .plot-row.faded{ display:none; }
 
   .note-section{ margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -247,7 +248,7 @@ var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}
   var GEOCODE_CACHE_URL = "./geocode-cache.json";
 
   // Columns are 0-indexed to match the sheet's letter columns (A=0, B=1, ...).
-  var COL = { no:0, owner:1, type:5, rai:8, location:14, status:15, q1:16, r1:17, u2:20, v2:21 };
+  var COL = { no:0, owner:1, type:5, rai:8, location:14, status:15, q1:16, r1:17, entry1:18, done1:19, u2:20, v2:21, entry2:22, done2:23 };
 
   var THAILAND_BOUNDS = { latMin:5, latMax:21, lngMin:97, lngMax:106 };
   var PLOT_BOX = { lngMin:99.75, lngMax:102.55, latMin:13.85, latMax:17.35 };
@@ -330,6 +331,32 @@ var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}
     if(s === "") return null;
     var n = Number(s.replace(/,/g,""));
     return isNaN(n) ? s : n; // numeric -> number; "-", "4+3" etc -> kept raw
+  }
+
+  // Parses a date cell that may arrive as "YYYY-MM-DD[ HH:MM:SS]" (ISO-ish, as
+  // produced when the cell holds a real Date) or "M/D/YYYY"/"D/M/YYYY" (plain
+  // text). Falls back to null (shown as a dash) rather than guessing wrong.
+  function parseDateCell(raw){
+    if(raw === null || raw === undefined) return null;
+    var s = String(raw).trim();
+    if(s === "" || s === "-") return null;
+    var y, mo, d;
+    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m){ y=+m[1]; mo=+m[2]; d=+m[3]; }
+    else {
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if(m){
+        var a=+m[1], b=+m[2]; y=+m[3];
+        if(a>12){ d=a; mo=b; } else { mo=a; d=b; } // day-first only when unambiguous
+      }
+    }
+    if(y===undefined) return null;
+    var dt = new Date(y, mo-1, d);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+
+  function fmtDate(dt){
+    return dt ? dt.toLocaleDateString('th-TH', {dateStyle:'medium'}) : null;
   }
 
   function normalizeStatus(cell){
@@ -422,13 +449,24 @@ var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}
       var r_ = toNumOrNull(row[COL.r1]), v = toNumOrNull(row[COL.v2]);
       var cutTon = (r_===null && v===null) ? null : (r_||0)+(v||0);
 
+      // "แผนเข้าตัด"/"แล้วเสร็จ" exist once per cutting round (#1, #2); most
+      // plots only ever use round 1, so round 2's dates just get appended
+      // alongside round 1's when a plot was cut more than once.
+      var entryDates = [parseDateCell(row[COL.entry1]), parseDateCell(row[COL.entry2])]
+        .filter(Boolean).sort(function(x,y){ return x-y; });
+      var doneDates = [parseDateCell(row[COL.done1]), parseDateCell(row[COL.done2])]
+        .filter(Boolean).sort(function(x,y){ return x-y; });
+      var entryDateDisplay = entryDates.length ? entryDates.map(fmtDate).join(' · ') : null;
+      var doneDateDisplay = doneDates.length ? doneDates.map(fmtDate).join(' · ') : null;
+
       var entryAll = {
         no: a===undefined||a==="" ? null : (isNaN(Number(a)) ? a : Number(a)),
         owner: b===undefined||b==="" ? null : b,
         type: row[COL.type] || null,
         rai: parseRaiRaw(row[COL.rai]),
         status: statusLabel, status_raw: statusRaw, bucket: bucket,
-        expected_ton: expectedTon, cut_ton: cutTon
+        expected_ton: expectedTon, cut_ton: cutTon,
+        entry_date: entryDateDisplay, done_date: doneDateDisplay
       };
       allRows.push(entryAll);
 
@@ -459,6 +497,7 @@ var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}
         no: entryAll.no, owner: entryAll.owner, type: entryAll.type, rai: entryAll.rai,
         status: entryAll.status, status_raw: entryAll.status_raw, bucket: entryAll.bucket,
         expected_ton: entryAll.expected_ton, cut_ton: entryAll.cut_ton,
+        entry_date: entryAll.entry_date, done_date: entryAll.done_date,
         lat: lat, lng: lng, location_raw: locationRaw, location_note: locationNote
       };
 
@@ -570,6 +609,7 @@ var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}
         var b = chip.getAttribute("data-bucket");
         if(state.selectedBucket === b){ state.selectedBucket=null; state.activeBuckets=new Set(BUCKET_ORDER); }
         else { state.selectedBucket=b; state.activeBuckets=new Set([b]); }
+        if(state.data) renderList(state.data);
         updateChipStates(); applyFilter();
       });
     });
@@ -644,12 +684,24 @@ var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}
     var list = document.getElementById("plot-list");
     document.getElementById("list-hint").textContent = mapped.length + " รายการ";
     var sorted = mapped.slice().sort(function(a,b){ return BUCKET_ORDER.indexOf(a.bucket)-BUCKET_ORDER.indexOf(b.bucket); });
+    // Cutting dates + actual weight only make sense once a plot is done, and
+    // only earn screen space once the viewer has drilled into that one
+    // category (clicking the "ตัดเสร็จแล้ว" chip), to keep the list compact otherwise.
+    var showCutDetail = state.selectedBucket === "completed";
     list.innerHTML = sorted.map(function(p){
       var meta = BUCKET_META[p.bucket];
+      var detail = "";
+      if(showCutDetail && p.bucket === "completed"){
+        var bits = [];
+        if(p.entry_date) bits.push("เข้าตัด " + p.entry_date);
+        if(p.done_date) bits.push("ตัดเสร็จ " + p.done_date);
+        bits.push("ตัดได้จริง " + fmt(p.cut_ton) + " ตัน");
+        detail = '<span class="cut-detail">' + bits.join(" · ") + '</span>';
+      }
       return '<div class="plot-row" data-bucket="'+p.bucket+'">'+
         '<span class="dot" style="background:'+meta.color+'"></span>'+
         '<span class="name" title="'+p.owner+'">'+p.owner+'</span>'+
-        '<span class="meta">'+fmt(p.rai)+' ไร่</span></div>';
+        '<span class="meta">'+fmt(p.rai)+' ไร่</span>'+detail+'</div>';
     }).join("");
   }
 
@@ -697,6 +749,7 @@ var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}
   if(resetBtn){
     resetBtn.addEventListener("click", function(){
       state.selectedBucket = null; state.activeBuckets = new Set(BUCKET_ORDER);
+      if(state.data) renderList(state.data);
       updateChipStates(); applyFilter();
     });
   }
