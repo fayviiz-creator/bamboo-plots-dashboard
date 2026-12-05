@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แดชบอร์ดแปลงไผ่พร้อมตัด</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600;700&display=swap');
+
+  :root{
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --surface-2: #f3f2ee;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --border: rgba(11,11,11,0.10);
+    --accent: #2a78d6;
+    --accent-soft: #e3edfb;
+    --good: #0ca30c;
+    --good-soft: #e2f5e2;
+    --warning: #b9790a;
+    --warning-soft: #fef1d6;
+    --serious: #c85a2e;
+    --serious-soft: #fbe6da;
+    --excluded: #898781;
+    --excluded-soft: #ececea;
+    --map-land: #eef1e9;
+    --map-land-2: #e4e9dd;
+    --map-border: #b9c3ab;
+    --map-label: #7c8a6c;
+    --bad: #c23b3b;
+    --bad-soft: #fbe2e2;
+    --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 8px 24px -12px rgba(11,11,11,0.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --surface-2: #212120; --ink: #ffffff; --ink-2: #c3c2b7;
+      --muted: #98968f; --grid: #2c2c2a; --border: rgba(255,255,255,0.10);
+      --accent: #3987e5; --accent-soft: #16283f; --good: #0ca30c; --good-soft: #123a16;
+      --warning: #fab219; --warning-soft: #3a2c0c; --serious: #ec835a; --serious-soft: #3a2416;
+      --excluded: #98968f; --excluded-soft: #26261f; --map-land: #22261f; --map-land-2: #262b21;
+      --map-border: #3a4232; --map-label: #8a9478; --bad: #ec6a6a; --bad-soft: #3a1818;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #212120; --ink: #ffffff; --ink-2: #c3c2b7;
+    --muted: #98968f; --grid: #2c2c2a; --border: rgba(255,255,255,0.10);
+    --accent: #3987e5; --accent-soft: #16283f; --good: #0ca30c; --good-soft: #123a16;
+    --warning: #fab219; --warning-soft: #3a2c0c; --serious: #ec835a; --serious-soft: #3a2416;
+    --excluded: #98968f; --excluded-soft: #26261f; --map-land: #22261f; --map-land-2: #262b21;
+    --map-border: #3a4232; --map-label: #8a9478; --bad: #ec6a6a; --bad-soft: #3a1818;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{ margin:0; background:var(--page); color:var(--ink); }
+  body{
+    font-family:"Noto Sans Thai","Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap{ max-width:1320px; margin:0 auto; padding:28px 24px 60px; }
+
+  header.top{ display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  header.top h1{ font-size:26px; font-weight:800; margin:0 0 4px; letter-spacing:-0.01em; }
+  header.top p{ margin:0 0 4px; color:var(--ink-2); font-size:14px; }
+  header.top a.source-link{ color:var(--accent); text-decoration:none; font-size:12.5px; }
+  header.top a.source-link:hover{ text-decoration:underline; }
+
+  .sync-box{ display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .sync-pill{
+    display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border);
+    border-radius:999px; padding:8px 14px; font-size:12.5px; color:var(--ink-2); box-shadow:var(--shadow);
+    white-space:nowrap;
+  }
+  .sync-dot{ width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 3px var(--good-soft); flex:none; transition:background .2s, box-shadow .2s; }
+  .sync-dot.loading{ background:var(--warning); box-shadow:0 0 0 3px var(--warning-soft); animation:pulse 1s ease-in-out infinite; }
+  .sync-dot.err{ background:var(--bad); box-shadow:0 0 0 3px var(--bad-soft); }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.4} }
+  .sync-pill b{ color:var(--ink); font-weight:600; }
+  .refresh-btn{
+    border:1px solid var(--border); background:var(--surface); color:var(--ink-2);
+    font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px; cursor:pointer;
+  }
+  .refresh-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--accent); }
+  .refresh-btn:disabled{ opacity:.5; cursor:default; }
+  .geocode-note{ font-size:11px; color:var(--muted); }
+
+  .err-banner{ display:none; background:var(--bad-soft); color:var(--bad); border:1px solid var(--bad); border-radius:10px; padding:10px 14px; font-size:12.5px; margin-bottom:14px; line-height:1.6; }
+  .err-banner.show{ display:block; }
+
+  .kpi-row{ display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:18px; }
+  .kpi{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:4px; }
+  .kpi .label{ font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.02em; }
+  .kpi .value{ font-size:26px; font-weight:800; line-height:1.1; }
+  .kpi .sub{ font-size:12px; color:var(--ink-2); }
+
+  .legend-row{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .chip{ display:flex; align-items:center; gap:8px; border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:7px 14px 7px 10px; font-size:13px; font-weight:600; color:var(--ink-2); cursor:pointer; user-select:none; transition:opacity .15s ease, border-color .15s ease; }
+  .chip .dot{ width:10px; height:10px; border-radius:50%; flex:none; }
+  .chip .count{ color:var(--muted); font-weight:500; }
+  .chip.off{ opacity:.4; }
+  .chip:hover{ border-color:var(--ink-2); }
+  .chip.active-accent{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft) inset; }
+
+  .filter-bar{ display:flex; align-items:center; gap:10px; margin:-6px 0 16px; flex-wrap:wrap; }
+  .filter-status{ font-size:12.5px; color:var(--muted); }
+  .reset-btn{ border:1px solid var(--border); background:var(--surface); color:var(--ink-2); font-size:12.5px; font-weight:700; padding:6px 13px; border-radius:999px; cursor:pointer; transition:opacity .15s ease, border-color .15s ease; }
+  .reset-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--accent); }
+  .reset-btn:disabled{ opacity:.35; cursor:default; }
+
+  .main-grid{ display:grid; grid-template-columns:1.55fr 1fr; gap:16px; align-items:start; }
+  @media (max-width: 980px){ .main-grid{ grid-template-columns:1fr; } }
+
+  .panel{ background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+  .panel-head{ padding:14px 18px 10px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .panel-head h2{ font-size:15px; margin:0; font-weight:700; }
+  .panel-head .hint{ font-size:12px; color:var(--muted); }
+
+  .map-frame{ padding:0 14px 14px; }
+  .map-svg{ width:100%; height:auto; display:block; border-radius:10px; background:var(--map-land); }
+  .province-path{ fill:var(--map-land-2); stroke:var(--map-border); stroke-width:1.1; }
+  .province-label{ fill:var(--map-label); font-size:11px; font-weight:600; pointer-events:none; }
+  .marker{ cursor:pointer; stroke:var(--surface); stroke-width:1.4; transition:opacity .15s ease, r .1s ease; }
+  .marker:hover{ r:7.5; }
+  .marker.dim{ opacity:.08; }
+
+  .tooltip{ position:fixed; pointer-events:none; z-index:50; background:var(--ink); color:var(--page); padding:10px 12px; border-radius:10px; font-size:12.5px; line-height:1.5; box-shadow:var(--shadow); max-width:230px; opacity:0; transform:translateY(4px); transition:opacity .1s ease; }
+  :root[data-theme="dark"] .tooltip, :root:not([data-theme="light"]) .tooltip{ background:var(--surface-2); color:var(--ink); border:1px solid var(--border); }
+  .tooltip.show{ opacity:1; }
+  .tooltip .t-owner{ font-weight:700; font-size:13px; margin-bottom:2px; }
+  .tooltip .t-row{ display:flex; justify-content:space-between; gap:10px; color:var(--muted); }
+  .tooltip .t-row b{ color:inherit; font-weight:600; }
+
+  .list{ max-height:640px; overflow-y:auto; padding:0 8px 10px; }
+  .plot-row{ display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; cursor:default; border:1px solid transparent; }
+  .plot-row:hover{ background:var(--surface-2); }
+  .plot-row .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+  .plot-row .name{ font-size:13px; font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .plot-row .meta{ font-size:12px; color:var(--muted); flex:none; text-align:right; }
+  .plot-row.faded{ display:none; }
+
+  .note-section{ margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width: 980px){ .note-section{ grid-template-columns:1fr; } }
+  .note-card{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow); }
+  .note-card h3{ margin:0 0 8px; font-size:13.5px; font-weight:700; }
+  .note-card .item{ font-size:12.5px; color:var(--ink-2); padding:6px 0; border-top:1px solid var(--grid); display:flex; justify-content:space-between; gap:10px; }
+  .note-card .item:first-of-type{ border-top:none; }
+  .note-card a{ color:var(--accent); text-decoration:none; }
+  .note-card a:hover{ text-decoration:underline; }
+  .note-card .reason{ color:var(--muted); font-size:11.5px; }
+
+  footer.methodology{ margin-top:22px; font-size:11.5px; color:var(--muted); line-height:1.7; border-top:1px solid var(--grid); padding-top:14px; }
+  footer.methodology b{ color:var(--ink-2); }
+
+  @media (max-width: 760px){
+    .kpi-row{ grid-template-columns:repeat(2,1fr); }
+    header.top{ flex-direction:column; }
+    .sync-box{ align-items:flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>แดชบอร์ดแปลงไผ่พร้อมตัด</h1>
+      <p>พิกัดแปลงจากชีต “รายชื่อแปลงสนใจตัด” · แสดงตำแหน่งจริงบนแผนที่ พร้อมสถานะและปริมาณไผ่ · ข้อมูลสดจาก Google Sheet</p>
+      <a class="source-link" href="https://docs.google.com/spreadsheets/d/1Gc_rFpp9vGXVEvaiUN-_f0w5PrVqUQkU/edit" target="_blank" rel="noopener">เปิดต้นฉบับ Google Sheet ↗</a>
+    </div>
+    <div class="sync-box">
+      <div class="sync-pill">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-status">กำลังโหลด…</span>
+        <button type="button" class="refresh-btn" id="refresh-btn">รีเฟรช</button>
+      </div>
+      <div class="geocode-note" id="geocode-note"></div>
+    </div>
+  </header>
+
+  <div class="err-banner" id="err-banner"></div>
+
+  <section class="kpi-row" id="kpi-row"></section>
+
+  <section class="legend-row" id="legend-row"></section>
+
+  <div class="filter-bar" id="filter-bar">
+    <span class="filter-status" id="filter-status"></span>
+    <button type="button" class="reset-btn" id="reset-filter-btn">รีเซ็ต (แสดงทั้งหมด)</button>
+  </div>
+
+  <section class="main-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>แผนที่ตำแหน่งแปลง</h2>
+        <span class="hint" id="map-hint"></span>
+      </div>
+      <div class="map-frame">
+        <svg class="map-svg" id="map-svg" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>รายการแปลง</h2>
+        <span class="hint" id="list-hint"></span>
+      </div>
+      <div class="list" id="plot-list"></div>
+    </div>
+  </section>
+
+  <section class="note-section">
+    <div class="note-card">
+      <h3>แปลงนอกพื้นที่แผนที่หลัก</h3>
+      <div id="outlier-list"></div>
+    </div>
+    <div class="note-card">
+      <h3>แปลงที่ยังระบุพิกัดไม่ได้</h3>
+      <div id="unresolved-list"></div>
+    </div>
+  </section>
+
+  <footer class="methodology" id="methodology"></footer>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// Static base-map geometry (provinces, labels, projection). This never
+// changes between syncs, so it is embedded directly rather than fetched.
+var MAP_DATA = {"labels": [{"name": "Nakhon Ratchasima", "x": 556.7, "y": 652.2}, {"name": "Chaiyaphum", "x": 516.8, "y": 434}, {"name": "Khon Kaen", "x": 611.1, "y": 347.6}, {"name": "Phetchabun", "x": 392.3, "y": 383.1}, {"name": "Loei", "x": 478.6, "y": 212.9}, {"name": "Lop Buri", "x": 348.2, "y": 618.4}, {"name": "Saraburi", "x": 353, "y": 716.6}], "proj": {"coslat0": 0.9627590263594994, "maxlat": 18.21237668386857, "minlng": 99.07878991122544, "scale": 197.0579912072525}, "province_paths": [{"d": "M 617.1,474.2 L 624.3,482.6 L 624.5,488.1 L 634.7,496.0 L 650.5,491.8 L 667.3,494.1 L 670.2,491.6 L 680.5,493.3 L 686.3,491.4 L 690.9,500.5 L 698.6,502.8 L 703.9,507.0 L 705.7,525.2 L 711.3,532.2 L 729.1,532.2 L 732.9,533.9 L 737.2,539.9 L 744.3,540.5 L 747.4,545.3 L 743.1,549.9 L 739.2,548.5 L 735.0,557.1 L 736.2,559.6 L 744.2,562.8 L 739.1,568.0 L 739.4,590.3 L 741.0,593.9 L 739.5,596.1 L 732.9,598.5 L 728.5,597.2 L 716.2,602.7 L 702.3,618.3 L 702.9,623.8 L 697.2,636.0 L 688.4,642.3 L 671.9,644.9 L 653.5,639.5 L 660.3,645.7 L 658.2,653.2 L 663.4,665.0 L 661.9,669.6 L 649.9,670.8 L 645.9,666.0 L 638.1,661.8 L 650.8,701.4 L 646.5,720.2 L 651.9,733.6 L 662.7,744.4 L 664.4,749.9 L 663.5,757.1 L 666.8,761.4 L 668.3,771.4 L 671.3,773.8 L 665.4,788.5 L 666.9,800.8 L 656.6,806.4 L 656.0,809.0 L 659.1,811.0 L 656.4,812.6 L 650.0,811.5 L 648.1,802.2 L 640.9,802.3 L 635.7,799.5 L 630.5,801.4 L 622.8,799.3 L 614.5,801.4 L 610.1,805.0 L 605.9,802.7 L 597.8,802.2 L 596.1,797.3 L 591.7,793.6 L 587.5,795.3 L 586.8,801.4 L 585.0,803.1 L 570.6,798.9 L 547.1,780.1 L 544.3,773.3 L 551.5,760.6 L 547.5,755.7 L 540.4,759.0 L 533.3,752.6 L 528.8,758.3 L 509.7,761.6 L 508.4,767.0 L 506.5,767.6 L 482.1,745.0 L 467.3,745.9 L 462.6,744.5 L 456.1,739.2 L 447.7,746.1 L 442.1,746.4 L 418.2,731.0 L 413.9,736.4 L 410.6,735.5 L 400.0,723.3 L 403.8,715.4 L 401.1,681.1 L 417.3,686.2 L 427.5,678.8 L 430.6,671.1 L 448.8,660.7 L 450.7,657.5 L 450.3,650.0 L 437.7,622.2 L 423.6,616.0 L 417.7,615.7 L 417.4,585.8 L 421.1,578.7 L 421.5,573.5 L 434.7,580.1 L 440.8,590.4 L 445.4,590.6 L 471.8,583.1 L 485.6,571.8 L 502.1,566.0 L 516.7,558.0 L 523.3,556.3 L 531.3,558.2 L 537.3,545.7 L 547.4,539.6 L 545.0,529.3 L 545.8,524.1 L 555.0,516.1 L 561.9,503.2 L 570.3,510.9 L 582.0,498.6 L 584.6,487.8 L 592.8,486.3 L 595.0,485.1 L 593.8,483.8 L 595.0,482.4 L 596.4,485.1 L 599.8,484.7 L 606.8,478.4 L 617.1,474.2 Z", "name": "Nakhon Ratchasima"}, {"d": "M 484.6,301.3 L 494.5,300.7 L 502.1,306.8 L 507.1,303.9 L 514.1,309.4 L 522.9,305.8 L 537.3,310.9 L 545.9,311.2 L 551.6,322.3 L 558.1,325.4 L 568.8,336.7 L 592.8,336.4 L 611.3,347.1 L 620.6,347.0 L 624.9,349.7 L 628.6,348.8 L 629.3,345.7 L 631.7,345.9 L 633.5,351.4 L 640.2,355.8 L 640.3,357.6 L 631.3,388.0 L 616.8,410.4 L 604.8,422.1 L 607.3,426.3 L 619.9,432.1 L 628.7,439.2 L 626.7,440.6 L 623.5,454.0 L 617.7,462.8 L 617.1,474.2 L 606.8,478.4 L 599.8,484.7 L 596.4,485.1 L 595.0,482.4 L 593.8,483.8 L 595.0,485.1 L 592.8,486.3 L 584.6,487.8 L 582.0,498.6 L 570.3,510.9 L 561.9,503.2 L 555.0,516.1 L 545.8,524.1 L 545.0,529.3 L 547.4,539.6 L 535.6,547.6 L 532.1,557.7 L 523.3,556.3 L 516.7,558.0 L 502.1,566.0 L 485.6,571.8 L 471.8,583.1 L 441.6,590.8 L 434.7,580.1 L 421.5,573.5 L 429.4,564.6 L 435.2,551.3 L 433.8,523.2 L 439.6,495.3 L 438.0,492.3 L 432.3,491.1 L 427.1,484.5 L 426.5,465.1 L 433.1,458.0 L 437.5,444.1 L 429.6,440.1 L 426.9,433.0 L 426.0,421.1 L 429.7,396.3 L 433.9,389.8 L 430.5,384.9 L 433.2,380.4 L 436.3,365.5 L 440.8,360.4 L 440.9,356.0 L 452.5,342.5 L 452.7,334.5 L 461.7,327.9 L 458.7,321.5 L 459.3,314.8 L 462.7,310.7 L 461.3,302.9 L 464.3,301.7 L 470.2,303.5 L 478.1,297.2 L 484.6,301.3 Z", "name": "Chaiyaphum"}, {"d": "M 712.3,263.4 L 722.9,263.0 L 731.0,269.4 L 735.5,270.2 L 765.4,256.1 L 769.4,261.5 L 767.4,267.7 L 768.2,273.2 L 772.6,270.9 L 775.3,265.8 L 778.9,267.8 L 780.8,274.0 L 779.8,281.1 L 776.0,287.3 L 773.9,316.1 L 769.0,320.3 L 763.9,331.1 L 759.3,336.5 L 752.1,338.6 L 747.3,343.8 L 732.7,348.2 L 735.4,352.8 L 735.1,356.5 L 724.8,374.1 L 716.0,381.9 L 715.7,393.6 L 718.9,412.9 L 717.4,421.6 L 719.7,426.9 L 723.9,429.5 L 727.1,436.7 L 726.3,449.8 L 732.1,462.6 L 733.8,477.5 L 724.3,482.6 L 722.9,498.2 L 719.0,507.6 L 710.2,510.6 L 706.2,509.3 L 698.6,502.8 L 691.6,501.1 L 685.6,491.2 L 680.5,493.3 L 670.2,491.6 L 667.3,494.1 L 650.5,491.8 L 634.7,496.0 L 624.5,488.1 L 624.3,482.6 L 617.1,474.2 L 617.7,462.8 L 623.5,454.0 L 626.7,440.6 L 628.7,439.2 L 619.9,432.1 L 607.3,426.3 L 604.9,421.5 L 616.8,410.4 L 631.3,388.0 L 640.3,357.6 L 640.2,355.8 L 633.5,351.4 L 631.7,345.9 L 629.3,345.7 L 628.6,348.8 L 624.9,349.7 L 620.6,347.0 L 611.3,347.1 L 592.8,336.4 L 568.8,336.7 L 558.1,325.4 L 551.6,322.3 L 545.9,311.2 L 537.3,310.9 L 522.9,305.8 L 514.1,309.4 L 507.1,303.9 L 513.8,293.1 L 514.5,284.9 L 529.7,279.0 L 545.9,268.9 L 552.5,269.5 L 567.7,261.5 L 580.8,263.2 L 591.2,267.1 L 600.9,260.8 L 606.5,260.8 L 615.1,268.1 L 618.1,274.4 L 632.0,279.8 L 650.3,279.5 L 655.7,281.3 L 660.2,285.9 L 670.3,284.2 L 673.3,272.2 L 684.0,246.6 L 685.7,231.4 L 690.3,224.2 L 692.7,230.5 L 703.6,236.2 L 712.0,243.7 L 710.2,247.2 L 712.3,263.4 Z", "name": "Khon Kaen"}, {"d": "M 425.3,226.1 L 440.0,223.9 L 446.3,225.7 L 451.7,223.8 L 463.2,229.8 L 467.2,238.7 L 471.1,240.2 L 478.7,238.0 L 482.9,231.2 L 486.4,229.8 L 494.0,246.8 L 499.8,254.8 L 501.4,285.0 L 503.4,286.4 L 514.5,284.9 L 513.8,293.1 L 511.4,298.0 L 502.7,306.8 L 495.8,301.2 L 483.8,301.2 L 478.1,297.2 L 470.2,303.5 L 464.3,301.7 L 461.3,302.9 L 462.7,310.7 L 459.3,314.8 L 458.7,321.5 L 461.7,327.9 L 452.7,334.5 L 452.5,342.5 L 440.9,356.0 L 440.8,360.4 L 436.3,365.5 L 433.2,380.4 L 430.5,384.9 L 433.9,389.8 L 429.7,396.3 L 426.0,422.7 L 429.2,439.6 L 437.5,444.1 L 433.1,458.0 L 427.2,463.7 L 426.4,467.2 L 427.7,486.8 L 432.9,491.5 L 438.0,492.3 L 439.6,495.3 L 433.8,523.2 L 435.2,551.3 L 429.4,564.6 L 421.5,573.5 L 414.4,567.6 L 408.4,554.5 L 401.7,553.2 L 393.6,555.6 L 388.8,555.1 L 380.3,548.9 L 373.2,548.5 L 360.2,538.1 L 341.0,541.2 L 315.1,535.0 L 316.6,531.3 L 324.5,525.9 L 327.3,516.3 L 332.7,509.8 L 330.3,502.5 L 332.3,498.0 L 325.7,474.7 L 326.3,463.0 L 318.5,455.5 L 320.3,437.9 L 308.8,430.1 L 294.3,424.7 L 295.7,404.9 L 305.1,392.3 L 307.2,386.4 L 301.5,367.6 L 306.2,361.4 L 308.1,354.8 L 325.5,346.1 L 334.8,328.4 L 333.7,318.7 L 337.2,309.1 L 340.6,305.5 L 347.0,304.0 L 350.5,300.5 L 344.3,284.3 L 345.2,279.5 L 351.2,277.7 L 371.1,257.6 L 383.2,256.9 L 387.2,253.2 L 389.4,240.7 L 388.4,232.9 L 396.7,230.0 L 401.1,222.6 L 401.7,217.0 L 404.3,216.1 L 409.3,217.8 L 425.3,226.1 Z", "name": "Phetchabun"}, {"d": "M 574.6,0.0 L 574.7,6.4 L 567.9,14.3 L 561.5,43.2 L 558.7,46.2 L 564.1,73.9 L 562.8,84.3 L 560.5,86.6 L 558.9,93.4 L 561.4,107.8 L 564.4,109.1 L 567.6,103.6 L 571.5,116.3 L 577.2,124.0 L 581.0,138.7 L 576.8,144.9 L 568.6,149.8 L 555.0,150.0 L 551.3,151.9 L 552.3,159.2 L 558.3,166.7 L 558.7,175.3 L 550.7,184.8 L 550.2,191.0 L 544.0,199.8 L 545.4,204.6 L 550.0,210.0 L 571.5,218.7 L 575.2,227.5 L 582.9,234.5 L 560.8,248.2 L 567.7,261.5 L 552.5,269.5 L 545.9,268.9 L 529.7,279.0 L 514.5,284.9 L 503.4,286.4 L 500.8,283.5 L 501.8,277.3 L 500.1,271.8 L 499.8,254.8 L 494.0,246.8 L 486.4,229.8 L 482.9,231.2 L 478.7,238.0 L 471.1,240.2 L 467.2,238.7 L 463.2,229.8 L 451.7,223.8 L 446.3,225.7 L 440.0,223.9 L 425.3,226.1 L 422.1,223.3 L 404.3,216.1 L 401.2,217.5 L 401.1,222.6 L 396.7,230.0 L 388.4,232.9 L 389.4,240.7 L 387.6,252.7 L 383.2,256.9 L 376.9,257.4 L 375.5,253.0 L 369.8,249.5 L 371.9,244.5 L 369.1,239.0 L 371.8,235.6 L 377.2,206.5 L 382.1,194.2 L 377.5,186.3 L 371.6,185.0 L 362.2,174.4 L 349.0,174.1 L 346.6,172.6 L 345.8,153.3 L 342.2,147.0 L 345.9,142.2 L 346.6,136.4 L 352.7,129.4 L 361.0,131.0 L 368.1,135.1 L 373.8,141.2 L 389.6,147.9 L 395.7,141.2 L 396.1,138.3 L 402.8,135.8 L 411.4,122.2 L 432.3,105.1 L 437.3,103.9 L 441.1,97.9 L 436.9,96.9 L 438.1,95.2 L 446.5,94.3 L 450.5,90.9 L 453.3,97.0 L 459.9,88.1 L 470.0,82.8 L 465.8,79.4 L 472.7,75.6 L 474.1,67.8 L 478.4,70.5 L 485.2,62.6 L 502.8,59.2 L 509.8,33.9 L 514.4,27.4 L 532.2,35.8 L 536.1,34.5 L 567.7,0.8 L 574.6,0.0 Z", "name": "Loei"}, {"d": "M 765.9,538.0 L 763.4,548.5 L 766.6,551.3 L 771.9,549.9 L 775.8,560.8 L 780.2,559.9 L 784.2,565.2 L 787.4,564.9 L 792.7,571.6 L 795.1,569.6 L 801.6,570.9 L 803.8,568.1 L 813.5,563.5 L 818.2,565.9 L 821.2,564.9 L 822.6,566.1 L 820.4,567.9 L 822.2,569.6 L 825.4,569.5 L 827.7,566.1 L 826.4,564.9 L 830.1,566.1 L 838.2,571.6 L 838.8,573.9 L 835.1,583.8 L 831.7,586.1 L 828.3,596.4 L 829.2,611.6 L 831.2,616.7 L 829.7,621.1 L 832.4,626.5 L 827.4,632.6 L 828.0,646.1 L 819.0,659.2 L 803.5,671.5 L 798.6,678.3 L 795.9,696.3 L 791.1,708.8 L 788.1,712.2 L 787.7,724.9 L 792.7,741.4 L 790.1,749.4 L 790.1,762.7 L 770.2,767.1 L 760.1,771.8 L 744.9,785.0 L 731.4,790.5 L 727.6,797.6 L 720.3,799.5 L 709.7,797.5 L 689.6,804.0 L 678.0,803.3 L 673.7,800.1 L 669.8,803.2 L 666.9,800.8 L 665.4,788.5 L 671.3,773.8 L 668.3,771.4 L 666.8,761.4 L 663.5,757.1 L 664.4,749.9 L 662.7,744.4 L 651.9,733.6 L 646.5,720.2 L 650.8,701.4 L 638.1,661.8 L 645.9,666.0 L 649.9,670.8 L 661.9,669.6 L 663.4,665.0 L 658.2,653.2 L 660.3,645.7 L 653.5,639.5 L 671.9,644.9 L 688.4,642.3 L 697.2,636.0 L 702.9,623.8 L 702.3,618.3 L 716.2,602.7 L 728.5,597.2 L 732.9,598.5 L 740.7,594.8 L 739.1,568.0 L 744.2,562.8 L 736.2,559.6 L 735.0,557.1 L 739.2,548.5 L 743.1,549.9 L 747.0,546.3 L 746.3,542.9 L 742.7,539.7 L 737.2,539.9 L 732.9,533.9 L 728.5,532.0 L 712.4,532.9 L 705.4,523.8 L 703.9,507.0 L 709.3,510.6 L 719.0,507.6 L 722.9,498.2 L 723.4,485.1 L 725.6,480.7 L 733.8,477.5 L 745.6,490.0 L 745.9,495.2 L 740.1,499.7 L 739.9,501.6 L 752.9,514.2 L 754.4,519.6 L 760.7,524.8 L 759.1,532.2 L 765.9,538.0 Z", "name": "Buri Ram"}, {"d": "M 341.7,541.2 L 360.2,538.1 L 373.2,548.5 L 380.3,548.9 L 388.8,555.1 L 393.6,555.6 L 401.7,553.2 L 409.4,555.2 L 414.4,567.6 L 421.5,573.5 L 421.1,578.7 L 417.4,585.8 L 417.7,615.7 L 423.6,616.0 L 437.7,622.2 L 450.3,650.0 L 450.2,659.4 L 430.6,671.1 L 427.5,678.8 L 416.7,686.3 L 401.1,681.1 L 399.2,675.0 L 392.9,671.4 L 389.6,664.8 L 380.5,661.9 L 371.9,664.2 L 362.7,669.8 L 361.7,675.7 L 355.9,682.3 L 348.6,682.3 L 340.8,675.7 L 339.8,665.0 L 334.9,660.0 L 334.7,656.3 L 332.1,656.2 L 323.5,658.8 L 322.3,663.5 L 318.2,665.4 L 317.9,668.9 L 311.3,679.9 L 292.1,691.9 L 287.5,700.8 L 281.6,699.5 L 268.9,692.3 L 265.3,687.3 L 268.3,682.1 L 264.9,664.5 L 260.5,659.3 L 257.2,649.2 L 262.1,637.8 L 257.6,622.7 L 265.7,611.5 L 267.8,600.1 L 274.9,594.5 L 276.1,587.9 L 280.8,581.4 L 315.9,547.0 L 317.0,541.6 L 315.1,535.0 L 341.7,541.2 Z", "name": "Lop Buri"}, {"d": "M 350.5,682.7 L 355.9,682.3 L 361.7,675.7 L 362.7,669.8 L 371.9,664.2 L 380.5,661.9 L 389.6,664.8 L 392.9,671.4 L 398.4,674.0 L 400.9,678.7 L 403.8,715.4 L 400.0,723.3 L 410.6,735.5 L 403.4,752.0 L 403.6,756.5 L 399.6,760.2 L 395.1,761.6 L 388.3,754.9 L 380.5,754.5 L 375.7,749.6 L 371.5,765.7 L 362.2,773.4 L 358.6,770.8 L 354.8,771.9 L 354.1,780.8 L 347.9,787.9 L 344.7,781.6 L 341.1,778.8 L 330.9,782.4 L 330.4,768.8 L 322.7,765.8 L 325.0,755.1 L 319.5,748.7 L 320.4,734.6 L 318.1,728.4 L 320.8,725.7 L 320.9,719.4 L 308.1,717.9 L 298.0,721.9 L 291.6,722.3 L 288.0,720.5 L 283.7,713.9 L 290.6,693.7 L 311.3,679.9 L 317.9,668.9 L 318.2,665.4 L 322.3,663.5 L 324.1,658.3 L 334.7,656.3 L 334.9,660.0 L 340.1,665.6 L 340.8,675.7 L 350.5,682.7 Z", "name": "Saraburi"}, {"d": "M 619.0,118.8 L 625.4,117.3 L 625.4,128.1 L 628.6,141.2 L 635.6,155.3 L 637.5,162.9 L 636.7,174.8 L 646.4,180.0 L 644.4,191.9 L 651.5,198.7 L 661.9,195.4 L 668.6,195.4 L 664.1,202.9 L 659.3,206.1 L 653.5,207.1 L 651.2,211.1 L 659.7,227.9 L 682.4,250.0 L 669.9,284.4 L 660.2,285.9 L 655.7,281.3 L 650.3,279.5 L 632.0,279.8 L 618.1,274.4 L 615.1,268.1 L 606.5,260.8 L 600.9,260.8 L 591.2,267.1 L 580.8,263.2 L 567.7,261.5 L 560.8,248.2 L 582.9,234.5 L 575.2,227.5 L 571.5,218.7 L 552.4,211.3 L 545.4,204.6 L 544.3,198.6 L 550.2,191.0 L 550.7,184.8 L 558.7,175.3 L 558.0,166.0 L 551.3,156.6 L 551.9,151.1 L 567.3,150.2 L 578.0,143.7 L 581.0,138.7 L 577.2,124.0 L 582.0,118.0 L 589.4,118.9 L 598.9,112.8 L 619.0,118.8 Z", "name": "Nong Bua Lam Phu"}, {"d": "M 442.1,746.4 L 446.4,753.4 L 455.6,757.8 L 462.2,769.0 L 462.0,773.9 L 460.3,776.6 L 449.4,779.6 L 439.8,777.3 L 438.8,785.8 L 423.9,797.3 L 421.5,801.6 L 426.2,817.4 L 419.7,820.0 L 414.8,818.3 L 406.5,819.9 L 398.9,827.6 L 390.6,830.8 L 391.2,836.3 L 354.0,836.3 L 346.5,838.9 L 348.3,826.0 L 347.9,787.9 L 354.1,780.8 L 354.8,771.9 L 358.6,770.8 L 362.2,773.4 L 371.5,765.7 L 371.6,761.6 L 375.1,756.1 L 375.2,749.9 L 380.5,754.5 L 388.3,754.9 L 395.1,761.6 L 398.0,761.2 L 403.6,756.5 L 403.4,752.0 L 408.8,737.6 L 410.6,735.5 L 413.9,736.4 L 417.5,731.0 L 423.2,733.1 L 442.1,746.4 Z", "name": "Nakhon Nayok"}, {"d": "M 468.4,745.9 L 476.9,744.4 L 483.8,745.8 L 507.4,767.8 L 509.7,761.6 L 528.8,758.3 L 533.3,752.6 L 540.4,759.0 L 546.1,755.5 L 551.2,758.4 L 551.2,762.1 L 544.4,774.7 L 547.5,780.5 L 564.2,793.5 L 562.8,804.3 L 554.3,812.2 L 550.4,819.0 L 543.5,819.8 L 537.6,823.0 L 537.3,837.0 L 529.5,843.2 L 526.9,862.2 L 535.6,866.3 L 536.7,875.6 L 530.7,884.6 L 519.6,885.0 L 514.0,874.9 L 507.9,869.2 L 497.9,871.3 L 495.3,878.2 L 489.3,878.1 L 476.4,873.0 L 471.8,879.4 L 468.7,875.3 L 431.7,857.7 L 414.5,855.5 L 410.4,856.8 L 404.5,854.7 L 393.2,859.2 L 391.6,854.2 L 394.2,845.4 L 390.6,830.8 L 398.9,827.6 L 407.6,819.4 L 415.5,818.3 L 419.7,820.0 L 426.2,817.4 L 421.5,801.6 L 423.9,797.3 L 438.8,785.8 L 439.8,777.3 L 447.8,779.8 L 461.6,775.3 L 462.2,769.0 L 456.0,758.3 L 446.4,753.4 L 442.1,746.4 L 447.7,746.1 L 456.1,739.2 L 462.6,744.5 L 468.4,745.9 Z", "name": "Prachin Buri"}, {"d": "M 583.4,803.3 L 586.6,802.1 L 586.8,796.4 L 590.7,793.6 L 595.7,796.8 L 597.8,802.2 L 605.9,802.7 L 610.1,805.0 L 614.5,801.4 L 622.8,799.3 L 630.5,801.4 L 635.7,799.5 L 640.9,802.3 L 648.1,802.2 L 649.5,810.7 L 653.3,812.9 L 658.9,811.5 L 656.0,809.0 L 656.6,806.4 L 666.9,800.8 L 669.8,803.2 L 673.7,800.1 L 678.0,803.3 L 689.6,804.0 L 709.7,797.5 L 720.3,799.5 L 727.6,797.6 L 727.1,804.0 L 720.4,816.0 L 719.2,826.0 L 700.8,842.7 L 692.5,863.2 L 688.2,869.1 L 686.8,877.0 L 657.1,895.2 L 656.9,899.3 L 667.6,907.8 L 651.6,915.4 L 617.2,915.9 L 613.7,920.5 L 616.8,929.3 L 615.8,975.0 L 608.4,980.1 L 603.9,988.3 L 597.0,987.2 L 590.9,979.5 L 587.4,978.9 L 579.4,989.2 L 562.5,995.8 L 560.6,992.0 L 560.6,975.3 L 555.8,969.0 L 549.9,947.0 L 543.9,937.5 L 544.7,931.1 L 551.7,930.0 L 553.0,927.5 L 552.3,912.8 L 551.1,911.2 L 543.0,912.5 L 538.2,910.5 L 539.1,902.4 L 533.3,896.5 L 530.7,884.6 L 536.1,878.3 L 536.5,867.8 L 528.3,864.0 L 526.7,859.6 L 529.5,843.2 L 537.3,837.0 L 537.6,823.0 L 552.5,816.9 L 554.3,812.2 L 562.8,804.3 L 564.2,793.5 L 570.6,798.9 L 583.4,803.3 Z", "name": "Sa Kaeo"}, {"d": "M 571.7,30.4 L 575.9,30.2 L 578.1,34.6 L 581.7,36.8 L 581.1,39.3 L 583.5,43.2 L 593.1,38.2 L 616.3,51.8 L 618.5,55.8 L 629.0,63.7 L 631.6,72.6 L 638.3,78.4 L 637.6,83.1 L 642.1,89.4 L 656.6,91.0 L 669.9,103.1 L 669.4,116.6 L 677.4,118.5 L 680.4,121.5 L 696.8,119.3 L 701.4,115.9 L 703.7,108.5 L 715.0,101.0 L 717.8,95.8 L 718.4,87.3 L 715.3,79.9 L 722.1,69.6 L 722.1,64.4 L 734.4,66.1 L 740.7,76.8 L 755.1,64.2 L 776.0,80.9 L 778.6,79.1 L 782.3,70.7 L 793.5,65.8 L 802.4,74.9 L 819.7,68.2 L 818.9,71.8 L 821.7,74.1 L 816.1,74.3 L 813.7,84.0 L 820.0,93.4 L 819.3,120.9 L 807.9,124.8 L 799.0,140.3 L 795.2,153.3 L 799.4,163.2 L 790.8,178.3 L 795.7,186.7 L 808.2,189.5 L 820.3,196.1 L 827.4,196.5 L 832.0,193.6 L 850.4,207.0 L 856.0,207.2 L 863.1,216.1 L 867.5,217.9 L 868.6,229.6 L 867.3,230.3 L 860.5,221.1 L 854.6,219.1 L 844.7,224.4 L 840.1,230.1 L 840.5,239.8 L 835.9,247.0 L 835.4,258.0 L 826.6,272.9 L 824.1,268.0 L 824.4,262.7 L 819.8,258.0 L 788.9,246.4 L 777.6,248.3 L 770.9,247.2 L 765.4,256.1 L 735.5,270.2 L 731.0,269.4 L 722.9,263.0 L 713.1,263.8 L 710.2,247.2 L 712.0,243.7 L 703.6,236.2 L 692.7,230.5 L 690.3,224.2 L 685.7,231.4 L 682.4,250.0 L 659.7,227.9 L 651.5,212.7 L 652.8,207.7 L 664.1,202.9 L 668.6,195.4 L 661.9,195.4 L 651.5,198.7 L 644.4,191.9 L 646.4,180.0 L 636.7,174.8 L 637.5,162.9 L 635.6,155.3 L 628.6,141.2 L 625.4,128.1 L 625.4,117.3 L 619.0,118.8 L 596.9,112.9 L 589.4,118.9 L 582.0,118.0 L 577.2,124.0 L 571.5,116.3 L 567.0,102.8 L 564.4,109.1 L 561.4,107.8 L 558.9,93.4 L 560.5,86.6 L 562.8,84.3 L 564.1,73.9 L 558.7,46.2 L 561.5,43.2 L 565.3,24.4 L 571.7,30.4 Z", "name": "Udon Thani"}, {"d": "M 217.4,450.8 L 219.9,450.0 L 228.0,453.8 L 231.3,453.1 L 231.8,447.8 L 234.2,446.8 L 254.4,451.1 L 270.8,450.6 L 289.1,445.4 L 301.0,446.6 L 318.0,449.6 L 319.4,457.3 L 323.5,459.2 L 326.3,463.0 L 325.7,474.7 L 332.3,498.0 L 330.3,502.5 L 332.7,509.8 L 327.3,516.3 L 324.5,525.9 L 316.6,531.3 L 315.1,535.0 L 317.0,541.6 L 315.9,547.0 L 280.8,581.4 L 276.1,587.9 L 274.9,594.5 L 267.8,600.1 L 265.7,611.5 L 258.8,621.1 L 244.0,614.3 L 240.7,602.6 L 233.5,600.0 L 224.6,576.2 L 218.6,567.0 L 213.3,562.1 L 206.8,559.4 L 197.1,549.9 L 185.7,550.3 L 183.6,545.1 L 169.6,533.3 L 166.0,531.8 L 162.7,533.0 L 157.1,530.3 L 150.3,521.6 L 147.3,508.0 L 138.5,509.8 L 132.1,507.2 L 124.3,499.7 L 117.1,499.3 L 96.2,510.8 L 90.7,517.9 L 84.0,522.0 L 74.7,522.1 L 56.7,510.0 L 54.4,504.3 L 30.9,491.9 L 23.2,484.3 L 15.8,480.7 L 8.1,481.3 L 7.7,475.1 L 1.8,470.1 L 0.0,461.8 L 5.5,455.9 L 10.3,455.1 L 15.1,450.5 L 23.8,448.8 L 37.7,458.1 L 43.2,454.0 L 51.9,452.7 L 64.5,453.9 L 71.7,456.6 L 76.2,452.6 L 87.3,452.4 L 101.5,459.4 L 107.9,475.4 L 111.2,478.4 L 113.2,477.7 L 123.5,469.8 L 129.9,451.5 L 140.9,433.0 L 153.8,421.7 L 155.2,412.5 L 164.1,389.5 L 164.0,381.3 L 173.7,369.4 L 179.3,376.2 L 183.3,401.3 L 192.1,408.1 L 192.2,413.4 L 197.2,421.0 L 206.7,444.5 L 217.4,450.8 Z", "name": "Nakhon Sawan"}, {"d": "M 867.3,230.3 L 866.7,234.6 L 876.7,235.2 L 892.5,247.5 L 892.3,255.6 L 894.7,260.2 L 902.0,264.8 L 904.3,269.7 L 915.9,276.3 L 921.8,282.2 L 924.1,280.9 L 925.7,275.4 L 928.8,275.0 L 937.3,267.7 L 947.5,271.9 L 958.7,286.9 L 968.6,304.6 L 968.4,314.3 L 978.7,331.9 L 980.0,350.7 L 964.9,348.3 L 944.9,358.0 L 942.4,356.4 L 941.2,349.1 L 920.2,348.8 L 909.3,343.7 L 900.4,344.1 L 877.7,360.8 L 881.6,371.1 L 886.4,376.2 L 885.6,383.4 L 881.8,392.3 L 877.1,390.6 L 875.8,390.6 L 875.8,393.3 L 869.4,392.0 L 872.0,396.1 L 866.6,397.5 L 864.3,397.4 L 859.0,392.0 L 858.9,395.4 L 855.5,396.4 L 851.5,395.5 L 849.8,392.0 L 843.3,394.7 L 834.3,394.7 L 830.9,398.6 L 823.9,387.9 L 823.0,380.7 L 814.3,375.0 L 808.7,364.4 L 802.9,363.0 L 801.2,357.1 L 796.4,361.4 L 785.3,364.4 L 778.5,362.5 L 777.8,357.5 L 781.4,350.2 L 777.3,340.1 L 780.8,328.4 L 778.4,317.4 L 781.9,312.6 L 781.0,310.5 L 774.8,309.2 L 776.0,287.3 L 779.8,281.1 L 780.8,274.0 L 778.9,267.8 L 775.3,265.8 L 772.6,270.9 L 768.2,273.2 L 767.4,267.7 L 769.4,261.5 L 765.4,256.1 L 770.9,247.2 L 777.6,248.3 L 791.5,246.8 L 819.8,258.0 L 824.4,262.7 L 824.1,268.0 L 826.6,272.9 L 835.4,258.0 L 835.9,247.0 L 840.5,239.8 L 840.1,230.1 L 844.7,224.4 L 854.6,219.1 L 861.0,221.5 L 867.3,230.3 Z", "name": "Kalasin"}, {"d": "M 784.1,364.5 L 796.4,361.4 L 800.5,356.7 L 802.9,363.0 L 808.7,364.4 L 814.3,375.0 L 823.0,380.7 L 823.9,387.9 L 829.9,398.2 L 834.3,394.7 L 843.6,394.6 L 832.9,415.2 L 838.0,450.8 L 832.8,462.4 L 826.6,492.7 L 815.5,493.0 L 811.2,494.8 L 800.3,514.2 L 804.0,517.5 L 806.2,523.1 L 816.3,529.4 L 824.5,528.2 L 827.6,532.4 L 823.1,548.7 L 809.0,553.9 L 787.8,544.4 L 765.9,538.0 L 759.7,533.3 L 760.7,524.8 L 754.4,519.6 L 752.9,514.2 L 739.9,501.6 L 740.1,499.7 L 745.9,495.2 L 745.6,490.0 L 733.8,477.5 L 732.1,462.6 L 726.3,449.8 L 727.1,436.7 L 723.9,429.5 L 718.3,424.8 L 717.2,419.9 L 718.9,412.9 L 715.7,393.6 L 715.7,383.0 L 724.8,374.1 L 735.1,356.5 L 735.4,352.8 L 732.7,348.2 L 747.3,343.8 L 752.1,338.6 L 761.3,334.9 L 769.0,320.3 L 774.8,314.5 L 774.8,309.2 L 781.7,311.1 L 778.4,317.4 L 780.8,328.4 L 777.2,339.3 L 781.4,350.2 L 777.6,358.9 L 779.1,363.1 L 784.1,364.5 Z", "name": "Maha Sarakham"}], "viewbox": [127.3, 169.9, 531.2, 689.7]};
+</script>
+<script>
+(function(){
+  "use strict";
+
+  // ---- configuration ----
+  var SHEET_ID = "1Gc_rFpp9vGXVEvaiUN-_f0w5PrVqUQkU";
+  var TAB_NAME = "รายชื่อแปลงสนใจตัด";
+  var AUTO_REFRESH_MS = 60000; // refetch the sheet every 60s while the tab is open
+  var GEOCODE_CACHE_URL = "./geocode-cache.json";
+
+  // Columns are 0-indexed to match the sheet's letter columns (A=0, B=1, ...).
+  var COL = { no:0, owner:1, type:5, rai:8, location:14, status:15, q1:16, r1:17, u2:20, v2:21 };
+
+  var THAILAND_BOUNDS = { latMin:5, latMax:21, lngMin:97, lngMax:106 };
+  var PLOT_BOX = { lngMin:99.75, lngMax:102.55, latMin:13.85, latMax:17.35 };
+
+  var BUCKET_META = {
+    completed:   { label: "ตัดเสร็จแล้ว",     color: "var(--good)",     soft: "var(--good-soft)" },
+    ready:       { label: "พร้อมเข้าตัด",     color: "var(--accent)",   soft: "var(--accent-soft)" },
+    in_progress: { label: "กำลังดำเนินการ/รอสำรวจ", color: "var(--warning)", soft: "var(--warning-soft)" },
+    not_ready:   { label: "ยังตัดไม่ได้",      color: "var(--serious)",  soft: "var(--serious-soft)" },
+    excluded:    { label: "ไม่ขาย/ยกเลิก/อื่นๆ", color: "var(--excluded)", soft: "var(--excluded-soft)" }
+  };
+  var BUCKET_ORDER = ["completed","ready","in_progress","not_ready","excluded"];
+
+  var STATUS_BUCKET = {
+    "ตัดเสร็จแล้ว":"completed", "พร้อมเข้าตัด":"ready",
+    "รอดำเนินการ":"in_progress", "รอเข้าสำรวจ":"in_progress", "สำรวจแล้ว":"in_progress", "รอเร่งรัดประสาน":"in_progress",
+    "ยังตัดไม่ได้":"not_ready",
+    "ไม่ขาย":"excluded", "ยกเลิก":"excluded", "ติดต่อไม่ได้":"excluded", "ไม่ระบุ":"excluded", "อื่นๆ":"excluded"
+  };
+
+  var LOCATION_NOTE_NO_LINK = "ไม่มีลิงก์แผนที่/พิกัดในช่อง Location (เป็นข้อความอื่น)";
+  var LOCATION_NOTE_UNRESOLVED_LINK = "ลิงก์แผนที่ยังไม่สามารถแปลงพิกัดได้ (รอรอบถัดไปของระบบแปลงพิกัดอัตโนมัติ ทำงานทุก ~2 ชั่วโมง)";
+
+  function csvUrl(sheetId, sheetName){
+    return "https://docs.google.com/spreadsheets/d/" + sheetId + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(sheetName);
+  }
+
+  // ---- minimal RFC4180 CSV parser (handles quoted fields, escaped quotes, embedded newlines/commas) ----
+  function parseCsv(text){
+    var rows = [], row = [], field = "", i = 0, inQuotes = false;
+    var len = text.length;
+    while (i < len) {
+      var ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i+1] === '"') { field += '"'; i += 2; continue; }
+          inQuotes = false; i++; continue;
+        }
+        field += ch; i++; continue;
+      } else {
+        if (ch === '"') { inQuotes = true; i++; continue; }
+        if (ch === ',') { row.push(field); field = ""; i++; continue; }
+        if (ch === '\r') { i++; continue; }
+        if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ""; i++; continue; }
+        field += ch; i++; continue;
+      }
+    }
+    row.push(field);
+    rows.push(row);
+    return rows;
+  }
+
+  function fmt(n){
+    if(n === null || n === undefined || n === "") return "—";
+    var num = Number(n);
+    if(isNaN(num)) return String(n); // raw non-numeric values (e.g. "-", "4+3") shown as-is
+    return num.toLocaleString('th-TH', {maximumFractionDigits: 1});
+  }
+
+  function resolveColor(varExpr){
+    var m = varExpr.match(/var\((--[a-z0-9-]+)\)/);
+    if(!m) return varExpr;
+    return getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() || varExpr;
+  }
+
+  // ---- Steps 3-7: parse rows into the dashboard's data shape (mirrors the
+  // GitHub Actions resolver's Python logic exactly, so the two stay consistent) ----
+
+  function toNumOrNull(raw){
+    if(raw === null || raw === undefined) return null;
+    var s = String(raw).trim();
+    if(s === "" || s === "-") return null;
+    var n = Number(s.replace(/,/g,""));
+    return isNaN(n) ? null : n;
+  }
+
+  function parseRaiRaw(raw){
+    if(raw === null || raw === undefined) return null;
+    var s = String(raw).trim();
+    if(s === "") return null;
+    var n = Number(s.replace(/,/g,""));
+    return isNaN(n) ? s : n; // numeric -> number; "-", "4+3" etc -> kept raw
+  }
+
+  function normalizeStatus(cell){
+    if(cell === null || cell === undefined || String(cell).trim() === "") return "ไม่ระบุ";
+    var s = String(cell);
+    var sl = s.toLowerCase();
+    var checks = [
+      [["completed","แล้วเสร็จ"], "ตัดเสร็จแล้ว"],
+      [["พร้อมเข้าตัด"], "พร้อมเข้าตัด"],
+      [["ไม่ขาย"], "ไม่ขาย"],
+      [["ยกเลิก"], "ยกเลิก"],
+      [["รอเข้าสำรวจ"], "รอเข้าสำรวจ"],
+      [["เข้าสำรวจแล้ว"], "สำรวจแล้ว"],
+      [["ยังตัดไม่ได้","ตัดยังไม่ได้","ตัดไม่ได้"], "ยังตัดไม่ได้"],
+      [["ไม่มีเบอร์"], "ติดต่อไม่ได้"],
+      [["รอเร่งรัด"], "รอเร่งรัดประสาน"]
+    ];
+    for(var i=0;i<checks.length;i++){
+      var keys = checks[i][0], label = checks[i][1];
+      for(var j=0;j<keys.length;j++){
+        if(sl.indexOf(keys[j].toLowerCase()) !== -1) return label;
+      }
+    }
+    if(sl.trim() === "pending") return "รอดำเนินการ";
+    return "อื่นๆ";
+  }
+
+  var D3D4_PAT = /!3d(-?[\d.]+)!4d(-?[\d.]+)/;
+  var AT_PAT = /@(-?[\d.]+),(-?[\d.]+),/;
+  var BARE_PAIR_PAT = /(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/;
+  var DMS_PAT = /(\d+)[°]\s*(\d+)'\s*([\d.]+)"?\s*([NSEW])/g;
+
+  function inThailand(lat, lng){
+    return lat >= THAILAND_BOUNDS.latMin && lat <= THAILAND_BOUNDS.latMax &&
+           lng >= THAILAND_BOUNDS.lngMin && lng <= THAILAND_BOUNDS.lngMax;
+  }
+
+  // Coordinates already embedded directly in the Location text (full Google
+  // Maps URLs with @lat,lng/!3d!4d/dir waypoints) -- no fetch needed, so this
+  // works instantly in the browser even though the same text would need a
+  // server hop if it were a maps.app.goo.gl *short* link instead.
+  function tryDirectUrlCoords(s){
+    var m = D3D4_PAT.exec(s);
+    if(m){ var lat=parseFloat(m[1]), lng=parseFloat(m[2]); if(inThailand(lat,lng)) return [lat,lng]; }
+    m = AT_PAT.exec(s);
+    if(m){ lat=parseFloat(m[1]); lng=parseFloat(m[2]); if(inThailand(lat,lng)) return [lat,lng]; }
+    m = BARE_PAIR_PAT.exec(s);
+    if(m){ lat=parseFloat(m[1]); lng=parseFloat(m[2]); if(inThailand(lat,lng)) return [lat,lng]; }
+    return null;
+  }
+
+  function tryDms(s){
+    var matches = [], m;
+    DMS_PAT.lastIndex = 0;
+    while((m = DMS_PAT.exec(s)) !== null){ matches.push(m); if(matches.length>=2) break; }
+    if(matches.length < 2) return null;
+    function conv(m){
+      var val = parseFloat(m[1]) + parseFloat(m[2])/60 + parseFloat(m[3])/3600;
+      var hemi = m[4];
+      if(hemi === "S" || hemi === "W") val = -val;
+      return [val, hemi];
+    }
+    var a = conv(matches[0]), b = conv(matches[1]);
+    var lat=null, lng=null;
+    if(a[1]==="N"||a[1]==="S") lat=a[0]; else if(a[1]==="E"||a[1]==="W") lng=a[0];
+    if(b[1]==="N"||b[1]==="S") lat=b[0]; else if(b[1]==="E"||b[1]==="W") lng=b[0];
+    if(lat!==null && lng!==null) return [lat,lng];
+    return null;
+  }
+
+  function computeFromRows(rawRows, geocodeCache){
+    // rawRows: full parsed CSV, 0-indexed. Header is row 3 (index 2); data starts row 4 (index 3).
+    var dataRows = rawRows.slice(3);
+
+    var allRows = [], plots = [], outliers = [];
+    for(var i=0;i<dataRows.length;i++){
+      var row = dataRows[i];
+      var a = row[COL.no], b = row[COL.owner];
+      var hasContent = (a && String(a).trim() !== "") || (b && String(b).trim() !== "");
+      if(!hasContent) continue;
+
+      var statusCell = row[COL.status];
+      var statusLabel = normalizeStatus(statusCell);
+      var bucket = STATUS_BUCKET[statusLabel] || "excluded";
+      var statusRaw = (statusCell !== undefined && statusCell !== null && String(statusCell) !== "")
+        ? String(statusCell).replace(/\r\n|\r|\n/g, " / ") : null;
+
+      var q = toNumOrNull(row[COL.q1]), u = toNumOrNull(row[COL.u2]);
+      var expectedTon = (q===null && u===null) ? null : (q||0)+(u||0);
+      var r_ = toNumOrNull(row[COL.r1]), v = toNumOrNull(row[COL.v2]);
+      var cutTon = (r_===null && v===null) ? null : (r_||0)+(v||0);
+
+      var entryAll = {
+        no: a===undefined||a==="" ? null : (isNaN(Number(a)) ? a : Number(a)),
+        owner: b===undefined||b==="" ? null : b,
+        type: row[COL.type] || null,
+        rai: parseRaiRaw(row[COL.rai]),
+        status: statusLabel, status_raw: statusRaw, bucket: bucket,
+        expected_ton: expectedTon, cut_ton: cutTon
+      };
+      allRows.push(entryAll);
+
+      var locCell = row[COL.location];
+      var hasLocation = !!(locCell && String(locCell).trim() !== "");
+      if(!hasLocation) continue;
+
+      var s = String(locCell).trim();
+      var lat=null, lng=null, locationRaw=null, locationNote=null;
+
+      if(Object.prototype.hasOwnProperty.call(geocodeCache, s)){
+        lat = geocodeCache[s].lat; lng = geocodeCache[s].lng;
+        locationRaw = s.indexOf("maps.app.goo.gl") !== -1 ? s : null;
+      } else if(s.indexOf("maps.app.goo.gl") !== -1){
+        locationRaw = s;
+        locationNote = LOCATION_NOTE_UNRESOLVED_LINK;
+      } else {
+        var direct = tryDirectUrlCoords(s);
+        if(direct){ lat = direct[0]; lng = direct[1]; }
+        else {
+          var dms = tryDms(s);
+          if(dms){ lat = dms[0]; lng = dms[1]; }
+          else { locationNote = LOCATION_NOTE_NO_LINK; }
+        }
+      }
+
+      var entry = {
+        no: entryAll.no, owner: entryAll.owner, type: entryAll.type, rai: entryAll.rai,
+        status: entryAll.status, status_raw: entryAll.status_raw, bucket: entryAll.bucket,
+        expected_ton: entryAll.expected_ton, cut_ton: entryAll.cut_ton,
+        lat: lat, lng: lng, location_raw: locationRaw, location_note: locationNote
+      };
+
+      if(lat !== null && lng !== null){
+        var inBox = lng >= PLOT_BOX.lngMin && lng <= PLOT_BOX.lngMax && lat >= PLOT_BOX.latMin && lat <= PLOT_BOX.latMax;
+        (inBox ? plots : outliers).push(entry);
+      } else {
+        plots.push(entry);
+      }
+    }
+
+    function sumNumeric(field, arr){
+      var t = 0;
+      for(var k=0;k<arr.length;k++){ if(typeof arr[k][field] === "number") t += arr[k][field]; }
+      return t;
+    }
+    var totalPlots = allRows.length;
+    var totalRai = sumNumeric("rai", allRows);
+    var totalExpectedTon = sumNumeric("expected_ton", allRows);
+    var totalCutTon = sumNumeric("cut_ton", allRows);
+    var withLocationText = plots.length + outliers.length;
+    var mappedInView = plots.filter(function(p){ return p.lat !== null; }).length;
+    var outliersCount = outliers.length;
+    var unresolvedCount = plots.filter(function(p){ return p.lat === null; }).length;
+
+    var statusCountsFull = {}, bucketCountsFull = {};
+    allRows.forEach(function(r){
+      statusCountsFull[r.status] = (statusCountsFull[r.status]||0) + 1;
+      bucketCountsFull[r.bucket] = (bucketCountsFull[r.bucket]||0) + 1;
+    });
+
+    return {
+      synced_at: new Date().toISOString(),
+      totals: {
+        total_plots: totalPlots, total_rai: totalRai, total_expected_ton: totalExpectedTon,
+        total_cut_ton: totalCutTon, with_location_text: withLocationText, mapped_in_view: mappedInView,
+        outliers_count: outliersCount, unresolved_count: unresolvedCount
+      },
+      status_counts_full: statusCountsFull,
+      bucket_counts_full: bucketCountsFull,
+      plots: plots, outliers: outliers, all_rows: allRows,
+      map: MAP_DATA
+    };
+  }
+
+  // ---- rendering (same shape/behavior as before) ----
+
+  var state = { data: null, activeBuckets: new Set(BUCKET_ORDER), selectedBucket: null };
+
+  function render(data){
+    state.data = data;
+    renderLegend(data);
+    renderMap(data);
+    renderList(data);
+    renderNotes(data);
+    renderMethodology(data);
+    updateChipStates();
+    applyFilter();
+  }
+
+  function computeFilteredTotals(data, activeBuckets){
+    if(activeBuckets.size >= BUCKET_ORDER.length){
+      var t = data.totals || {};
+      return {
+        total_plots: t.total_plots||0, total_rai: t.total_rai||0, total_expected_ton: t.total_expected_ton||0,
+        total_cut_ton: t.total_cut_ton||0, with_location_text: t.with_location_text||0, mapped_in_view: t.mapped_in_view||0
+      };
+    }
+    var allRows = (data.all_rows && data.all_rows.length) ? data.all_rows : (data.plots||[]).concat(data.outliers||[]);
+    var rows = allRows.filter(function(r){ return activeBuckets.has(r.bucket); });
+    var totalRai=0, totalExpectedTon=0, totalCutTon=0;
+    rows.forEach(function(r){
+      if(typeof r.rai === "number") totalRai += r.rai;
+      if(typeof r.expected_ton === "number") totalExpectedTon += r.expected_ton;
+      if(typeof r.cut_ton === "number") totalCutTon += r.cut_ton;
+    });
+    var locRows = (data.plots||[]).concat(data.outliers||[]).filter(function(p){ return activeBuckets.has(p.bucket); });
+    return {
+      total_plots: rows.length, total_rai: totalRai, total_expected_ton: totalExpectedTon, total_cut_ton: totalCutTon,
+      with_location_text: locRows.length, mapped_in_view: locRows.filter(function(p){ return p.lat!==null; }).length
+    };
+  }
+
+  function renderKpis(data, activeBuckets){
+    var active = activeBuckets || state.activeBuckets;
+    var filtered = active.size < BUCKET_ORDER.length;
+    var t = computeFilteredTotals(data, active);
+    var tiles = [
+      {label: filtered ? "แปลงที่เลือก" : "แปลงทั้งหมดในระบบ", value: fmt(t.total_plots), sub:"แปลง"},
+      {label:"พื้นที่รวม", value: fmt(t.total_rai), sub:"ไร่"},
+      {label:"คาดว่าจะได้ไผ่", value: fmt(t.total_expected_ton), sub:"ตัน (ประเมิน)"},
+      {label:"ตัดแล้วสะสม", value: fmt(t.total_cut_ton), sub:"ตัน"},
+      {label:"ปักหมุดบนแผนที่ได้", value: fmt(t.mapped_in_view)+" / "+fmt(t.with_location_text), sub:"แปลงที่มีข้อมูลตำแหน่ง"}
+    ];
+    document.getElementById("kpi-row").innerHTML = tiles.map(function(x){
+      return '<div class="kpi"><div class="label">'+x.label+'</div><div class="value">'+x.value+'</div><div class="sub">'+x.sub+'</div></div>';
+    }).join("");
+  }
+
+  function renderLegend(data){
+    var counts = data.bucket_counts_full || {};
+    var row = document.getElementById("legend-row");
+    row.innerHTML = BUCKET_ORDER.map(function(b){
+      var meta = BUCKET_META[b], c = counts[b]||0;
+      return '<div class="chip" data-bucket="'+b+'"><span class="dot" style="background:'+meta.color+'"></span>'+meta.label+' <span class="count">'+c+'</span></div>';
+    }).join("");
+    Array.prototype.forEach.call(row.querySelectorAll(".chip"), function(chip){
+      chip.addEventListener("click", function(){
+        var b = chip.getAttribute("data-bucket");
+        if(state.selectedBucket === b){ state.selectedBucket=null; state.activeBuckets=new Set(BUCKET_ORDER); }
+        else { state.selectedBucket=b; state.activeBuckets=new Set([b]); }
+        updateChipStates(); applyFilter();
+      });
+    });
+  }
+
+  function updateChipStates(){
+    Array.prototype.forEach.call(document.querySelectorAll("#legend-row .chip"), function(chip){
+      var b = chip.getAttribute("data-bucket");
+      if(state.selectedBucket===null){ chip.classList.remove("off"); chip.classList.remove("active-accent"); }
+      else if(b===state.selectedBucket){ chip.classList.remove("off"); chip.classList.add("active-accent"); }
+      else { chip.classList.add("off"); chip.classList.remove("active-accent"); }
+    });
+  }
+
+  function updateFilterStatus(){
+    var statusEl = document.getElementById("filter-status"), btn = document.getElementById("reset-filter-btn");
+    if(!statusEl || !btn) return;
+    if(state.selectedBucket){
+      statusEl.textContent = "กำลังกรองเฉพาะสถานะ: " + BUCKET_META[state.selectedBucket].label;
+      btn.disabled = false;
+    } else { statusEl.textContent = "แสดงทุกสถานะ"; btn.disabled = true; }
+  }
+
+  function project(lng, lat, proj){
+    var x = (lng - proj.minlng) * proj.coslat0 * proj.scale;
+    var y = (proj.maxlat - lat) * proj.scale;
+    return [x, y];
+  }
+
+  function renderMap(data){
+    var svg = document.getElementById("map-svg");
+    var vb = data.map.viewbox;
+    svg.setAttribute("viewBox", vb.join(" "));
+    var parts = [];
+    data.map.province_paths.forEach(function(p){ parts.push('<path class="province-path" d="'+p.d+'"></path>'); });
+    (data.map.labels||[]).forEach(function(l){ parts.push('<text class="province-label" x="'+l.x+'" y="'+l.y+'" text-anchor="middle">'+l.name+'</text>'); });
+
+    var proj = data.map.proj;
+    var mapped = data.plots.filter(function(p){ return p.lat !== null; });
+    document.getElementById("map-hint").textContent = mapped.length + " หมุดในพื้นที่แผนที่นี้";
+
+    mapped.forEach(function(p, i){
+      var xy = project(p.lng, p.lat, proj);
+      var meta = BUCKET_META[p.bucket];
+      var color = resolveColor(meta.color);
+      parts.push('<circle class="marker" data-idx="'+i+'" data-bucket="'+p.bucket+'" cx="'+xy[0].toFixed(1)+'" cy="'+xy[1].toFixed(1)+'" r="5.5" fill="'+color+'"></circle>');
+    });
+    svg.innerHTML = parts.join("");
+
+    var tooltip = document.getElementById("tooltip");
+    Array.prototype.forEach.call(svg.querySelectorAll(".marker"), function(el, i){
+      var p = mapped[i];
+      el.addEventListener("mousemove", function(evt){
+        var meta = BUCKET_META[p.bucket];
+        tooltip.innerHTML =
+          '<div class="t-owner">'+p.owner+'</div>'+
+          '<div class="t-row"><span>สถานะ</span><b>'+meta.label+'</b></div>'+
+          '<div class="t-row"><span>ประเภท</span><b>'+(p.type||"—")+'</b></div>'+
+          '<div class="t-row"><span>พื้นที่</span><b>'+fmt(p.rai)+' ไร่</b></div>'+
+          '<div class="t-row"><span>คาดว่าจะได้</span><b>'+fmt(p.expected_ton)+' ตัน</b></div>'+
+          (p.cut_ton !== null ? '<div class="t-row"><span>ตัดแล้ว</span><b>'+fmt(p.cut_ton)+' ตัน</b></div>' : "");
+        tooltip.style.left = (evt.clientX + 14) + "px";
+        tooltip.style.top = (evt.clientY + 14) + "px";
+        tooltip.classList.add("show");
+      });
+      el.addEventListener("mouseleave", function(){ tooltip.classList.remove("show"); });
+    });
+  }
+
+  function renderList(data){
+    var mapped = data.plots.filter(function(p){ return p.lat !== null; });
+    var list = document.getElementById("plot-list");
+    document.getElementById("list-hint").textContent = mapped.length + " รายการ";
+    var sorted = mapped.slice().sort(function(a,b){ return BUCKET_ORDER.indexOf(a.bucket)-BUCKET_ORDER.indexOf(b.bucket); });
+    list.innerHTML = sorted.map(function(p){
+      var meta = BUCKET_META[p.bucket];
+      return '<div class="plot-row" data-bucket="'+p.bucket+'">'+
+        '<span class="dot" style="background:'+meta.color+'"></span>'+
+        '<span class="name" title="'+p.owner+'">'+p.owner+'</span>'+
+        '<span class="meta">'+fmt(p.rai)+' ไร่</span></div>';
+    }).join("");
+  }
+
+  function applyFilter(){
+    var active = state.activeBuckets;
+    var svg = document.getElementById("map-svg");
+    Array.prototype.forEach.call(svg.querySelectorAll(".marker"), function(el){
+      el.classList.toggle("dim", !active.has(el.getAttribute("data-bucket")));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".plot-row"), function(el){
+      el.classList.toggle("faded", !active.has(el.getAttribute("data-bucket")));
+    });
+    if(state.data) renderKpis(state.data, active);
+    updateFilterStatus();
+  }
+
+  function renderNotes(data){
+    var out = document.getElementById("outlier-list");
+    if(data.outliers.length === 0){ out.innerHTML = '<div class="item">— ไม่มี —</div>'; }
+    else {
+      out.innerHTML = data.outliers.map(function(p){
+        var link = p.location_raw ? '<a href="'+p.location_raw+'" target="_blank" rel="noopener">ดูพิกัด</a>' : "";
+        return '<div class="item"><span>'+p.owner+' <span class="reason">('+p.lat.toFixed(3)+", "+p.lng.toFixed(3)+')</span></span>'+link+'</div>';
+      }).join("");
+    }
+    var un = document.getElementById("unresolved-list");
+    var unresolved = data.plots.filter(function(p){ return p.lat === null; });
+    if(unresolved.length === 0){ un.innerHTML = '<div class="item">— ไม่มี —</div>'; }
+    else {
+      un.innerHTML = unresolved.map(function(p){
+        return '<div class="item"><span>'+p.owner+'</span><span class="reason">'+(p.location_note||"—")+'</span></div>';
+      }).join("");
+    }
+  }
+
+  function renderMethodology(){
+    document.getElementById("methodology").innerHTML =
+      'ข้อมูลดึงสดจาก Google Sheet แท็บ “รายชื่อแปลงสนใจตัด” ทุกครั้งที่เปิดหน้านี้ และรีเฟรชอัตโนมัติทุก 60 วินาที · '+
+      'พิกัดส่วนใหญ่อ่านได้ตรงจากลิงก์ Google Maps ในคอลัมน์ Location ทันที ส่วนลิงก์แผนที่แบบย่อ (maps.app.goo.gl) ต้องให้ระบบเบื้องหลังบน GitHub Actions ช่วยแปลงเป็นพิกัดก่อน (ทำงานทุก ~2 ชั่วโมง) จึงอาจมีดีเลย์สำหรับแปลงใหม่ที่เพิ่งลงลิงก์แบบย่อ · '+
+      'สถานะจัดกลุ่มจากคอลัมน์ Status ซึ่งเป็นข้อความอิสระในชีต เป็น 5 กลุ่ม: ตัดเสร็จแล้ว / พร้อมเข้าตัด / กำลังดำเนินการ-รอสำรวจ / ยังตัดไม่ได้ / ไม่ขาย-ยกเลิก-อื่นๆ · '+
+      'ตัวเลข “คาดว่าจะได้” และ “ตัดแล้วสะสม” รวมจากทั้งสองรอบแผนเข้าตัด (#1 และ #2) ในชีต';
+  }
+
+  var resetBtn = document.getElementById("reset-filter-btn");
+  if(resetBtn){
+    resetBtn.addEventListener("click", function(){
+      state.selectedBucket = null; state.activeBuckets = new Set(BUCKET_ORDER);
+      updateChipStates(); applyFilter();
+    });
+  }
+
+  // ---- live fetch + auto-refresh ----
+
+  var syncDot = document.getElementById("sync-dot");
+  var syncStatus = document.getElementById("sync-status");
+  var geocodeNote = document.getElementById("geocode-note");
+  var errBanner = document.getElementById("err-banner");
+  var refreshBtn = document.getElementById("refresh-btn");
+  var inFlight = false, autoTimer = null;
+
+  function setStatus(kind, text){
+    syncDot.className = "sync-dot" + (kind === "loading" ? " loading" : kind === "err" ? " err" : "");
+    syncStatus.innerHTML = text;
+  }
+  function showError(msg){ errBanner.textContent = msg; errBanner.classList.add("show"); }
+  function hideError(){ errBanner.classList.remove("show"); }
+
+  function loadAndRender(){
+    if(inFlight) return;
+    inFlight = true;
+    refreshBtn.disabled = true;
+    setStatus("loading", "กำลังโหลดข้อมูลสดจาก Google Sheet…");
+    hideError();
+
+    Promise.all([
+      fetch(csvUrl(SHEET_ID, TAB_NAME), {cache:"no-store"}).then(function(r){
+        if(!r.ok) throw new Error('โหลดชีต "'+TAB_NAME+'" ไม่สำเร็จ (HTTP '+r.status+')');
+        return r.text();
+      }),
+      fetch(GEOCODE_CACHE_URL, {cache:"no-store"}).then(function(r){
+        if(!r.ok) return {coords:{}};
+        return r.json();
+      }).catch(function(){ return {coords:{}}; })
+    ]).then(function(results){
+      var rows = parseCsv(results[0]);
+      var geocodeDoc = results[1] || {coords:{}};
+      var geocodeCache = geocodeDoc.coords || {};
+      var data = computeFromRows(rows, geocodeCache);
+      render(data);
+      var now = new Date();
+      setStatus("ok", "ข้อมูลสด · อัปเดตล่าสุด <b>"+now.toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+"</b>");
+      if(geocodeDoc.updated_at){
+        var gdate = new Date(geocodeDoc.updated_at);
+        geocodeNote.textContent = "พิกัดลิงก์แผนที่แบบย่ออัปเดตล่าสุด: " + gdate.toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});
+      }
+    }).catch(function(err){
+      setStatus("err", "โหลดข้อมูลไม่สำเร็จ");
+      showError(
+        "ดึงข้อมูลสดจาก Google Sheet ไม่สำเร็จ: " + err.message + ". " +
+        "สาเหตุที่พบได้บ่อย: Google Sheet ถูกปรับสิทธิ์ให้ไม่เปิดสาธารณะอีกต่อไป (ต้องเป็นอย่างน้อย \"ทุกคนที่มีลิงก์ดูได้\"), " +
+        "หรือชื่อแท็บในชีตถูกเปลี่ยนไปจาก \""+TAB_NAME+"\", หรือการเชื่อมต่ออินเทอร์เน็ตขัดข้องชั่วคราว — ลองกด \"รีเฟรช\" อีกครั้ง"
+      );
+    }).finally(function(){
+      inFlight = false;
+      refreshBtn.disabled = false;
+    });
+  }
+
+  refreshBtn.addEventListener("click", loadAndRender);
+
+  function scheduleAuto(){
+    if(autoTimer) clearInterval(autoTimer);
+    autoTimer = setInterval(function(){
+      if(document.visibilityState === "visible") loadAndRender();
+    }, AUTO_REFRESH_MS);
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") loadAndRender();
+  });
+
+  loadAndRender();
+  scheduleAuto();
+})();
+</script>
+</body>
+</html>
